@@ -1,0 +1,10 @@
+note_section: "## Dados"
+
+# Formato legível para o corpo da nota (frontmatter usa ISO 8601)
+duration_display: "{h}h{m:02d}"
+
+# Ignorar system apps
+ignore_system_apps: true
+
+# Apps para ignorar manualmente
+ignore_apps: []
