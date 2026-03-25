@@ -26,7 +26,6 @@ def find_latest_yourhour_file(directory: str) -> str | None:
     ]
 
     if not files:
-        # Tenta sem extensão se for o caso do Windows
         files = [
             os.path.join(directory, f)
             for f in os.listdir(directory)
@@ -36,5 +35,17 @@ def find_latest_yourhour_file(directory: str) -> str | None:
     if not files:
         return None
 
-    # Retorna o arquivo com a data de modificação mais recente
-    return max(files, key=os.path.getmtime)
+    # Verificar se o arquivo mais recente não tem extensão e renomear para .xlsx
+    latest_file = max(files, key=os.path.getmtime)
+    base, ext = os.path.splitext(latest_file)
+    if not ext:
+        new_path = latest_file + ".xlsx"
+        try:
+            os.rename(latest_file, new_path)
+            print(f"Arquivo renomeado: {latest_file} -> {new_path}")
+            return new_path
+        except Exception as e:
+            print(f"Erro ao renomear arquivo: {e}")
+            return latest_file
+
+    return latest_file

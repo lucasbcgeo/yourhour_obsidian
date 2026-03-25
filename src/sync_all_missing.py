@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from handlers.fetch import fetch_daily
 from handlers.formatter import format_body, format_frontmatter
 from handlers.writer import update_note
-from util.paths import daily_note_path
+from util.paths import daily_note_path, find_latest_yourhour_file
 from log import setup_logging
 
 
@@ -17,24 +17,39 @@ def main():
     load_dotenv()
     logger = setup_logging()
     vault_path = os.environ.get("VAULT_PATH", "/path/to/vault")
-    xlsx_path = os.environ.get("XLSX_PATH", "/path/to/yourhour.xlsx")
+    yourhour_dir = os.environ.get("YOURHOUR_DIR", "/path/to/yourhour_data")
 
     logger.info("Iniciando varredura para atualizar notas faltantes...")
 
-    if not os.path.isfile(xlsx_path):
-        logger.error(f"Planilha não encontrada: {xlsx_path}")
+    xlsx_path = find_latest_yourhour_file(yourhour_dir)
+    if not xlsx_path:
+        logger.error(f"Nenhum arquivo YourHour encontrado em: {yourhour_dir}")
         return
 
-    # Check se é xls e precisa converter
-    if xlsx_path.endswith(".xls"):
-        logger.info("Convertendo .xls para .xlsx usando pandas...")
-        import pandas as pd
+    # Check se é xls ou sem extensão e precisa converter
+    base, ext = os.path.splitext(xlsx_path)
+    if ext.lower() in (".xls", "") or (not ext and "YourHour" in xlsx_path):
+        if not ext:
+            # Renomear arquivo sem extensão para .xlsx
+            new_name = xlsx_path + ".xlsx"
+            try:
+                os.rename(xlsx_path, new_name)
+                logger.info(f"Arquivo renomeado: {xlsx_path} -> {new_name}")
+                xlsx_path = new_name
+            except Exception as e:
+                logger.warning(
+                    f"Não foi possível renomear arquivo: {e}. Tentando converter..."
+                )
 
-        df = pd.read_excel(xlsx_path)
-        new_path = xlsx_path + "x"
-        df.to_excel(new_path, index=False, sheet_name="Raw Data")
-        xlsx_path = new_path
-        logger.info(f"Conversão concluída: {xlsx_path}")
+        if xlsx_path.endswith(".xls"):
+            logger.info("Convertendo .xls para .xlsx usando pandas...")
+            import pandas as pd
+
+            df = pd.read_excel(xlsx_path)
+            new_path = xlsx_path + "x"
+            df.to_excel(new_path, index=False, sheet_name="Raw Data")
+            xlsx_path = new_path
+            logger.info(f"Conversão concluída: {xlsx_path}")
 
     # Passo 1: Encontrar todas as datas disponíveis na planilha
     logger.info("Lendo planilha para descobrir datas disponíveis...")

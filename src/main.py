@@ -34,26 +34,38 @@ def main():
         logger.error("Nenhum arquivo YourHour encontrado em: %s", yourhour_dir)
         sys.exit(1)
 
-    # Conversão de .xls para .xlsx se necessário (reutilizado logicamente do sync_all_missing)
-    if xlsx_path.lower().endswith(".xls") or (
-        not xlsx_path.endswith(".xlsx") and "YourHour" in xlsx_path
-    ):
+    # Conversão de .xls para .xlsx ou renomear arquivo sem extensão
+    base, ext = os.path.splitext(xlsx_path)
+    needs_processing = ext.lower() in (".xls", "") or (
+        not ext and "YourHour" in xlsx_path
+    )
+
+    if needs_processing:
         try:
             import pandas as pd
 
-            # Verifica se já existe um .xlsx atualizado ou converte
-            new_path = xlsx_path + ".xlsx"
-            if not os.path.exists(new_path) or os.path.getmtime(
-                xlsx_path
-            ) > os.path.getmtime(new_path):
-                logger.info("Convertendo .xls para .xlsx...")
-                df = pd.read_excel(xlsx_path)
-                df.to_excel(new_path, index=False, sheet_name="Raw Data")
-                logger.info(f"Conversão concluída: {new_path}")
-            xlsx_path = new_path
+            if not ext:
+                new_path = xlsx_path + ".xlsx"
+                if not os.path.exists(new_path) or os.path.getmtime(
+                    xlsx_path
+                ) > os.path.getmtime(new_path):
+                    logger.info("Renomeando arquivo sem extensão para .xlsx...")
+                    os.rename(xlsx_path, new_path)
+                    logger.info(f"Arquivo renomeado: {new_path}")
+                xlsx_path = new_path
+            elif xlsx_path.lower().endswith(".xls"):
+                new_path = xlsx_path + ".xlsx"
+                if not os.path.exists(new_path) or os.path.getmtime(
+                    xlsx_path
+                ) > os.path.getmtime(new_path):
+                    logger.info("Convertendo .xls para .xlsx...")
+                    df = pd.read_excel(xlsx_path)
+                    df.to_excel(new_path, index=False, sheet_name="Raw Data")
+                    logger.info(f"Conversão concluída: {new_path}")
+                xlsx_path = new_path
         except Exception as e:
             logger.warning(
-                f"Não foi possível converter/verificar o arquivo .xls: {e}. Tentando ler diretamente."
+                f"Não foi possível converter/verificar o arquivo: {e}. Tentando ler diretamente."
             )
 
     note_path = daily_note_path(vault_path, target_date)
