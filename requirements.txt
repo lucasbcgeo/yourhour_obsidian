@@ -1,3 +1,5 @@
 openpyxl
 pyyaml
 python-dotenv
+pandas
+xlrd

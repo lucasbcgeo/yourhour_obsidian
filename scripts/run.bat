@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-"G:\Lucas\.venv\Scripts\python.exe" "..\src\main.py" %*
+"G:\Projetos\yourhour_obsidian\.venv\Scripts\python.exe" "..\src\main.py" %*

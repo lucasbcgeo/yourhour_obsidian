@@ -36,8 +36,19 @@ def main():
 
     # Conversão de .xls para .xlsx ou renomear arquivo sem extensão
     base, ext = os.path.splitext(xlsx_path)
-    needs_processing = ext.lower() in (".xls", "") or (
-        not ext and "YourHour" in xlsx_path
+
+    def _is_ole2(path):
+        """Verifica se o arquivo é formato OLE2 (.xls antigo) pelos magic bytes."""
+        try:
+            with open(path, "rb") as f:
+                return f.read(4) == b"\xd0\xcf\x11\xe0"
+        except OSError:
+            return False
+
+    needs_processing = (
+        ext.lower() in (".xls", "")
+        or (not ext and "YourHour" in xlsx_path)
+        or _is_ole2(xlsx_path)
     )
 
     if needs_processing:
@@ -53,12 +64,12 @@ def main():
                     os.rename(xlsx_path, new_path)
                     logger.info(f"Arquivo renomeado: {new_path}")
                 xlsx_path = new_path
-            elif xlsx_path.lower().endswith(".xls"):
-                new_path = xlsx_path + ".xlsx"
+            elif xlsx_path.lower().endswith(".xls") or _is_ole2(xlsx_path):
+                new_path = base + ".converted.xlsx"
                 if not os.path.exists(new_path) or os.path.getmtime(
                     xlsx_path
                 ) > os.path.getmtime(new_path):
-                    logger.info("Convertendo .xls para .xlsx...")
+                    logger.info("Convertendo .xls (OLE2) para .xlsx...")
                     df = pd.read_excel(xlsx_path)
                     df.to_excel(new_path, index=False, sheet_name="Raw Data")
                     logger.info(f"Conversão concluída: {new_path}")
