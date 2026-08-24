@@ -35,7 +35,7 @@ def format_body(usage: DailyUsage) -> str:
     apps_total = seconds_to_display(sum(a.duration_seconds for a in apps))
 
     lines.append("<!-- yh:start -->")
-    lines.append(f"### Celular  **Tempo total:** {total}")
+    lines.append(f"<center><h3> 📱 Celular - Total: {total} </h3></center>")
     lines.append("")
     lines.append("> [!multi-column]")
     lines.append(">> [!smartphone]+  Apps")
@@ -44,5 +44,6 @@ def format_body(usage: DailyUsage) -> str:
         lines.append(f">> - {a.name} ({seconds_to_display(a.duration_seconds)})")
 
     lines.append("")
+    lines.append("---")
     lines.append("<!-- yh:end -->")
     return "\n".join(lines)

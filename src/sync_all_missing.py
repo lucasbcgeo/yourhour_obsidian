@@ -9,7 +9,9 @@ from dotenv import load_dotenv
 from handlers.fetch import fetch_daily
 from handlers.formatter import format_body, format_frontmatter
 from handlers.writer import update_note
+from util.yaml_helpers import parse_note
 from util.paths import daily_note_path, find_latest_yourhour_file
+from util.trash import trash_reference_files
 from log import setup_logging
 
 
@@ -25,6 +27,7 @@ def main():
     if not xlsx_path:
         logger.error(f"Nenhum arquivo YourHour encontrado em: {yourhour_dir}")
         return
+    reference_files = {xlsx_path}
 
     # Check se é xls ou sem extensão e precisa converter
     base, ext = os.path.splitext(xlsx_path)
@@ -36,6 +39,7 @@ def main():
                 os.rename(xlsx_path, new_name)
                 logger.info(f"Arquivo renomeado: {xlsx_path} -> {new_name}")
                 xlsx_path = new_name
+                reference_files = {xlsx_path}
             except Exception as e:
                 logger.warning(
                     f"Não foi possível renomear arquivo: {e}. Tentando converter..."
@@ -49,6 +53,7 @@ def main():
             new_path = xlsx_path + "x"
             df.to_excel(new_path, index=False, sheet_name="Raw Data")
             xlsx_path = new_path
+            reference_files.add(xlsx_path)
             logger.info(f"Conversão concluída: {xlsx_path}")
 
     # Passo 1: Encontrar todas as datas disponíveis na planilha
@@ -89,13 +94,11 @@ def main():
             with open(note_path, "r", encoding="utf-8") as f:
                 content = f.read()
 
-            # Se não tem a tag do yourhour, marcamos pra atualizar
-            if (
-                "<!-- yh:start -->" not in content
-                and "cel:" not in content.split("---")[1]
-                if "---" in content
-                else True
-            ):
+            frontmatter, _ = parse_note(content)
+            has_yh_block = "<!-- yh:start -->" in content
+            has_cel_frontmatter = "cel" in frontmatter
+
+            if not has_yh_block or not has_cel_frontmatter:
                 dates_to_update.append(target_date)
 
     logger.info(
@@ -125,6 +128,8 @@ def main():
             logger.error(f"Falha ao atualizar {target_date}: {e}")
 
     logger.info(f"Finalizado. {success_count} notas atualizadas com sucesso.")
+    if success_count:
+        trash_reference_files(reference_files, logger)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ from handlers.formatter import format_body, format_frontmatter
 from handlers.writer import update_note
 from log import setup_logging
 from util.paths import daily_note_path, find_latest_yourhour_file
+from util.trash import trash_reference_files
 
 
 def main():
@@ -33,6 +34,7 @@ def main():
     if not xlsx_path:
         logger.error("Nenhum arquivo YourHour encontrado em: %s", yourhour_dir)
         sys.exit(1)
+    reference_files = {xlsx_path}
 
     # Conversão de .xls para .xlsx ou renomear arquivo sem extensão
     base, ext = os.path.splitext(xlsx_path)
@@ -64,6 +66,7 @@ def main():
                     os.rename(xlsx_path, new_path)
                     logger.info(f"Arquivo renomeado: {new_path}")
                 xlsx_path = new_path
+                reference_files = {xlsx_path}
             elif xlsx_path.lower().endswith(".xls") or _is_ole2(xlsx_path):
                 new_path = base + ".converted.xlsx"
                 if not os.path.exists(new_path) or os.path.getmtime(
@@ -74,6 +77,7 @@ def main():
                     df.to_excel(new_path, index=False, sheet_name="Raw Data")
                     logger.info(f"Conversão concluída: {new_path}")
                 xlsx_path = new_path
+                reference_files.add(xlsx_path)
         except Exception as e:
             logger.warning(
                 f"Não foi possível converter/verificar o arquivo: {e}. Tentando ler diretamente."
@@ -109,6 +113,7 @@ def main():
         sys.exit(1)
 
     logger.info("Sync concluído com sucesso!")
+    trash_reference_files(reference_files, logger)
 
 
 if __name__ == "__main__":
