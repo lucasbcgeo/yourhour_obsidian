@@ -28,20 +28,22 @@ def format_frontmatter(usage: DailyUsage) -> dict:
 
 
 def format_body(usage: DailyUsage) -> str:
-    """Gera bloco Markdown com callout para celular."""
+    """Gera bloco Markdown com callout para celular — texto corrido."""
     lines = []
     total = seconds_to_display(usage.total_seconds)
     apps = usage.apps[:TOP_N]
-    apps_total = seconds_to_display(sum(a.duration_seconds for a in apps))
+    h, rem = divmod(int(round(sum(a.duration_seconds for a in apps))), 3600)
+    m = rem // 60
+    hhmm = f"{h:02d}h{m:02d}"
 
     lines.append("<!-- yh:start -->")
     lines.append(f"<center><h3> 📱 Celular - Total: {total} </h3></center>")
     lines.append("")
     lines.append("> [!multi-column]")
-    lines.append(">> [!smartphone]+  Apps")
-    lines.append(f">> **Tempo ativo:** {apps_total}")
-    for a in apps:
-        lines.append(f">> - {a.name} ({seconds_to_display(a.duration_seconds)})")
+    lines.append(f">> [!smartphone]- {hhmm}")
+    if apps:
+        parts = [f"{a.name} **{seconds_to_display(a.duration_seconds)}**" for a in apps]
+        lines.append(f">> {' • '.join(parts)}")
 
     lines.append("")
     lines.append("---")
